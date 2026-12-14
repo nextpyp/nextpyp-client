@@ -228,6 +228,65 @@ Once the session is running, you can listen to what it's doing in real time with
 the real-time services.
 
 
+Project blocks and jobs
+^^^^^^^^^^^^^^^^^^^^^^^
+
+Many integrations work with **projects**: pipelines made of typed blocks (import, preprocessing, picking, and so on).
+Each block type also has a dedicated service with strongly typed arguments. When your app must support many block types,
+or discover what can be added to a project, use :py:class:`.ProjectJobsService` on ``client.services.project_jobs``.
+
+Typical workflow:
+
+1. :py:meth:`.ProjectJobsService.block_types` — list block types and their inputs/outputs
+2. :py:meth:`.ProjectJobsService.list` — list blocks already in a project
+3. :py:meth:`.ProjectJobsService.new_arg_values` — default parameters for a new block, including inherited values
+4. :py:meth:`.ProjectJobsService.add` or :py:meth:`.ProjectJobsService.edit` — create or update a block
+
+``add`` and ``edit`` take parameter values as TOML strings (``ArgValuesToml``). You can build them with
+:py:class:`.PypArgValues` and :py:meth:`.PypArgValues.write`, or pass through TOML from ``new_arg_values``.
+Use :py:meth:`.ProjectJobsService.args_schema` when you need a JSON schema of a block type's parameters.
+
+``project_read`` and ``project_write`` permissions cover most of these calls; see each method's docstring in the API reference.
+
+
+WarpTools template picking
+^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Tomography picking blocks accept several ``method`` values. For **WarpTools** template matching
+(``ts_template_match``), set ``method`` to ``warp`` on a ``tomo_picking`` block.
+Parameter names and UI labels live in ``pyp_config.toml`` under ``tabs.tomo_pick.warp_*``
+(for example template path, tomogram reconstruction, symmetry, and peak distance).
+
+Use ``project_jobs`` with ``block_id='tomo_picking'`` so parameters follow the same TOML shape the website uses.
+Consult ``args_schema`` or the website for required fields when ``method`` is ``warp``.
+
+
+Job logs and cluster output
+^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Per-micrograph or per-tilt-series processing output for a **block** is available from :py:class:`.JobsService`
+(``client.services.jobs``):
+
+* :py:meth:`.JobsService.get_log` — text log for one data item in a job
+* :py:meth:`.JobsService.get_motion` and :py:meth:`.JobsService.get_avg_rot` — motion and CTF-related curves
+
+Slurm (cluster) jobs launched for projects and sessions are exposed on :py:class:`.ClusterJobsService`
+(``client.services.cluster_jobs``). Use :py:meth:`.ClusterJobsService.log` for launch details and stdout,
+:py:meth:`.ClusterJobsService.array_log` and related methods for array jobs and bundled micrographs,
+and :py:meth:`.ClusterJobsService.waiting_reason` when a job is queued.
+
+These calls require ``project_read`` or ``cluster_job_read`` as noted in the API reference.
+
+
+AI assistants and MCP
+^^^^^^^^^^^^^^^^^^^^^
+
+If you use Cursor, Claude Desktop, or another MCP host, `nextpyp-mcp`_ provides tools that call this client
+(request tokens, list projects, read logs, and similar tasks) without writing Python glue code yourself.
+
+.. _nextpyp-mcp: https://github.com/nextpyp/nextpyp-mcp
+
+
 Using Real-Time Services
 ------------------------
 
